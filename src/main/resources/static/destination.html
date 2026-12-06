@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Destination Details - TravelMate AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="index.html"><span class="logo-mark"><i class="bi bi-airplane"></i></span>Travel<span>Mate</span> AI</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="explore.html">Explore</a></li>
+                <li class="nav-item"><a class="nav-link" href="finder.html">AI Recommendations</a></li>
+                <li class="nav-item"><a class="nav-link" href="planner.html">My Trips</a></li>
+                <li class="nav-item"><a class="nav-link" href="about.html">About</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4" id="content">
+    <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+</div>
+
+<footer class="footer">
+    <div class="container text-center"><p class="mb-0">© 2026 TravelMate AI. All rights reserved.</p></div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/api.js"></script>
+<script src="js/images.js"></script>
+<script src="js/animations.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+const id = params.get('id');
+
+let galleryImgs = [];
+let galleryIdx = 0;
+let destData = null;
+
+function item(label, value) {
+    return `<div class="col-md-6 mb-2"><strong>${label}:</strong> ${value || 'N/A'}</div>`;
+}
+
+function renderGallery() {
+    const main = document.getElementById('galleryMain');
+    const thumbs = document.getElementById('galleryThumbs');
+    if (!main) return;
+    if (!galleryImgs.length) {
+        main.innerHTML = '<div class="text-muted text-center py-5">No images available.</div>';
+        return;
+    }
+    const img = galleryImgs[galleryIdx];
+    main.innerHTML = `
+        <img id="galImg" src="${img.thumb}" alt="${destData.name}" class="gallery-main-img">
+        <button class="gal-nav gal-prev" onclick="galNav(-1)"><i class="bi bi-chevron-left"></i></button>
+        <button class="gal-nav gal-next" onclick="galNav(1)"><i class="bi bi-chevron-right"></i></button>
+        <div class="gal-counter">${galleryIdx + 1} / ${galleryImgs.length}</div>`;
+    const galImg = document.getElementById('galImg');
+    galImg.onerror = function () { this.src = 'https://picsum.photos/seed/' + destData.id + '/1200/600'; };
+    // zoom on click
+    galImg.addEventListener('click', () => galImg.classList.toggle('zoomed'));
+    // thumbs
+    if (thumbs) {
+        thumbs.innerHTML = galleryImgs.map((g, i) =>
+            `<img src="${g.thumb}" class="gal-thumb ${i === galleryIdx ? 'active' : ''}" onclick="galGo(${i})" onerror="this.style.display='none'">`
+        ).join('');
+    }
+}
+
+window.galNav = function (delta) {
+    if (!galleryImgs.length) return;
+    galleryIdx = (galleryIdx + delta + galleryImgs.length) % galleryImgs.length;
+    renderGallery();
+};
+window.galGo = function (i) {
+    galleryIdx = i;
+    renderGallery();
+};
+
+(async () => {
+    if (!id) { document.getElementById('content').innerHTML = '<p class="text-center">No destination selected.</p>'; return; }
+    showLoading('Loading destination...');
+    try {
+        const d = await apiGet('/api/destinations/' + id);
+        destData = d;
+        // fetch real images
+        const imgs = await TMImages.fetchDestinationImages(d, 8);
+        if (imgs.length) galleryImgs = imgs;
+        else galleryImgs = [{ thumb: d.imageUrl || ('https://picsum.photos/seed/' + d.id + '/1200/600'), full: d.imageUrl }];
+
+        const html = `
+        <div class="row mb-3">
+            <div class="col-12">
+                <a href="explore.html" class="text-muted small"><i class="bi bi-arrow-left"></i> Back to Explore</a>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-7">
+                <div class="gallery-wrap">
+                    <div id="galleryMain" class="gallery-main"></div>
+                    <div id="galleryThumbs" class="gallery-thumbs"></div>
+                </div>
+                <h1 class="section-title mt-4">${d.name}</h1>
+                <p class="text-muted"><i class="bi bi-geo-alt"></i> ${d.state}, ${d.country} · ${d.category}</p>
+                <p>${d.description || ''}</p>
+                <h5 class="mt-3">Highlights</h5>
+                <p>${d.highlights || ''}</p>
+                <h5>Famous Attractions</h5>
+                <p>${d.attractions || ''}</p>
+                <h5>Things To Do</h5>
+                <p>${d.thingsToDo || ''}</p>
+                <h5>Local Food</h5>
+                <p>${d.localFood || ''}</p>
+                <h5>Travel Tips</h5>
+                <p>${d.tips || ''}</p>
+            </div>
+            <div class="col-lg-5">
+                <div class="filter-bar mb-3">
+                    <h5>Quick Info</h5>
+                    ${item('Best time to visit', d.bestTime)}
+                    ${item('Weather', d.weather)}
+                    ${item('Recommended days', d.recommendedDays)}
+                    ${item('Budget range', formatMoney(d.budgetMin) + ' - ' + formatMoney(d.budgetMax))}
+                </div>
+                <div class="filter-bar mb-3">
+                    <h5>Estimated Costs</h5>
+                    ${item('Accommodation (per day)', formatMoney(d.accommodationCost))}
+                    ${item('Food (per day)', formatMoney(d.foodCost))}
+                    ${item('Transport (per day)', formatMoney(d.transportCost))}
+                    <div class="mt-2"><strong>Total est. trip:</strong> ${formatMoney((d.accommodationCost||0)+(d.foodCost||0)+(d.transportCost||0))} / day</div>
+                </div>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary-tm" onclick="generateItin(${d.id})">Generate Itinerary</button>
+                    <button class="btn btn-outline-secondary" onclick="saveDest(${d.id})">Save Favourite</button>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-4">
+            <div class="col-12">
+                <h4>Location Map</h4>
+                <div id="map" class="map-container"></div>
+            </div>
+        </div>
+        <div class="row mt-4" id="itinSection" style="display:none">
+            <div class="col-12">
+                <h4>Your Itinerary</h4>
+                <div id="itinContent"></div>
+            </div>
+        </div>`;
+        document.getElementById('content').innerHTML = html;
+        renderGallery();
+
+        if (d.latitude && d.longitude) {
+            const map = L.map('map').setView([d.latitude, d.longitude], 10);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            L.marker([d.latitude, d.longitude]).addTo(map).bindPopup(d.name).openPopup();
+        } else {
+            document.getElementById('map').innerHTML = '<div class="text-center py-5 text-muted">Map coordinates unavailable.</div>';
+        }
+    } catch (e) {
+        document.getElementById('content').innerHTML = '<p class="text-center text-danger">Failed to load destination.</p>';
+    } finally {
+        hideLoading();
+    }
+})();
+
+async function generateItin(destId) {
+    const days = prompt('How many days for your trip?', '3');
+    if (!days) return;
+    showLoading('Generating itinerary...');
+    try {
+        const it = await apiPost('/api/itineraries/generate', { destinationId: destId, travelDays: parseInt(days) });
+        let plan = {};
+        try { plan = JSON.parse(it.plan); } catch(e) {}
+        const sec = document.getElementById('itinSection');
+        sec.style.display = 'block';
+        const daysArr = plan.days || [];
+        document.getElementById('itinContent').innerHTML = daysArr.map(dy =>
+            `<div class="itin-day"><strong>Day ${dy.day}: ${dy.title}</strong><br>${dy.activity}<br><span class="text-muted small">Estimated cost: ${formatMoney(dy.estimatedCost)}</span></div>`
+        ).join('') + `<div class="alert alert-info mt-3">Total estimated cost: <strong>${formatMoney(it.totalCost)}</strong></div>`;
+        sec.scrollIntoView({behavior:'smooth'});
+    } catch (e) {
+        alert('Failed: ' + e.message);
+    } finally {
+        hideLoading();
+    }
+}
+
+async function saveDest(id) {
+    try {
+        await apiPost('/api/saved/' + id, {});
+        showToast('Saved to favourites!');
+    } catch (e) { alert('Failed: ' + e.message); }
+}
+</script>
+</body>
+</html>
