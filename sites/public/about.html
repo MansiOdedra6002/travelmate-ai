@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - TravelMate AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="index.html"><span class="logo-mark"><i class="bi bi-airplane"></i></span>Travel<span>Mate</span> AI</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="explore.html">Explore</a></li>
+                <li class="nav-item"><a class="nav-link" href="finder.html">AI Recommendations</a></li>
+                <li class="nav-item"><a class="nav-link" href="planner.html">My Trips</a></li>
+                <li class="nav-item"><a class="nav-link active" href="about.html">About</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-5">
+    <h2 class="section-title reveal">About TravelMate AI</h2>
+    <p class="section-sub">An AI-based tourist destination recommendation system built as a college Java mini project.</p>
+    <div class="row">
+        <div class="col-lg-8">
+            <p>TravelMate AI helps travellers discover destinations across India based on personal interests, budget, travel preferences, weather, location, duration and experience type.</p>
+            <h5 class="mt-4">Technology Stack</h5>
+            <ul>
+                <li>Backend: Java 17, Spring Boot, Spring MVC, Spring Data JPA, Maven</li>
+                <li>Database: MySQL 8</li>
+                <li>Frontend: HTML5, CSS3, JavaScript, Bootstrap 5</li>
+                <li>Maps: Leaflet with OpenStreetMap</li>
+                <li>Charts: Chart.js</li>
+            </ul>
+            <h5 class="mt-4">Recommendation Engine</h5>
+            <p>A weighted preference-matching algorithm implemented in Java evaluates budget compatibility, destination category, weather, travel duration, companions, experiences and travel distance, producing a score out of 100 with explanations.</p>
+        </div>
+    </div>
+
+    <div class="mt-5 chart-wrap reveal">
+        <h4>Destination Analytics</h4>
+        <canvas id="chart" height="120"></canvas>
+    </div>
+    <div class="mt-4 text-center">
+        <svg width="260" height="120" viewBox="0 0 260 120" class="plane-fly">
+            <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#1fb6b0"/><stop offset="1" stop-color="#3dd4ce"/></linearGradient></defs>
+            <path d="M10 90 Q 60 20, 130 60 T 250 40" stroke="url(#g)" stroke-width="3" fill="none" stroke-dasharray="6 6" />
+            <circle cx="250" cy="40" r="6" fill="#1fb6b0"/>
+            <text x="130" y="110" text-anchor="middle" font-size="12" fill="#0b1f3a">Your journey, mapped</text>
+        </svg>
+    </div>
+</div>
+
+<footer class="footer">
+    <div class="container text-center"><p class="mb-0">© 2026 TravelMate AI. All rights reserved.</p></div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/animations.js"></script>
+<script>
+(async () => {
+    try {
+        const stats = await apiGet('/api/destinations/stats');
+        const ctx = document.getElementById('chart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(stats.byCategory),
+                datasets: [{ label: 'Destinations', data: Object.values(stats.byCategory), backgroundColor: '#1fb6b0' }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+    } catch (e) { console.error(e); }
+})();
+</script>
+</body>
+</html>

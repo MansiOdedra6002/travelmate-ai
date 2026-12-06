@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Destination Finder - TravelMate AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="index.html"><span class="logo-mark"><i class="bi bi-airplane"></i></span>Travel<span>Mate</span> AI</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="explore.html">Explore</a></li>
+                <li class="nav-item"><a class="nav-link active" href="finder.html">AI Recommendations</a></li>
+                <li class="nav-item"><a class="nav-link" href="planner.html">My Trips</a></li>
+                <li class="nav-item"><a class="nav-link" href="about.html">About</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-5">
+    <h2 class="section-title reveal">AI Destination Finder</h2>
+    <p class="section-sub">Tell us your preferences and let our AI find your perfect destination.</p>
+
+    <div class="filter-bar reveal">
+        <form id="prefForm">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Where are you travelling from?</label>
+                    <input type="text" class="form-control" id="origin" placeholder="e.g. Delhi" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Approximate travel budget (INR)</label>
+                    <input type="number" class="form-control" id="budget" placeholder="e.g. 20000" min="0" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">How many days do you have?</label>
+                    <input type="number" class="form-control" id="travelDays" placeholder="e.g. 5" min="1" max="30" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Who are you travelling with?</label>
+                    <select class="form-select" id="travelCompanion" required>
+                        <option value="">Select</option>
+                        <option>Solo</option>
+                        <option>Friends</option>
+                        <option>Family</option>
+                        <option>Couple</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Preferred destination type</label>
+                    <select class="form-select" id="destinationType" required>
+                        <option value="">Select</option>
+                        <option>Beaches</option>
+                        <option>Mountains</option>
+                        <option>Historical</option>
+                        <option>Adventure</option>
+                        <option>Nature</option>
+                        <option>Spiritual</option>
+                        <option>City</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Preferred weather</label>
+                    <select class="form-select" id="weather" required>
+                        <option value="">Select</option>
+                        <option>Cold</option>
+                        <option>Moderate</option>
+                        <option>Warm</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Preferred travel experience</label>
+                    <select class="form-select" id="experience" required>
+                        <option value="">Select</option>
+                        <option>Relaxation</option>
+                        <option>Adventure</option>
+                        <option>Culture</option>
+                        <option>Food</option>
+                        <option>Shopping</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Preferred travel distance</label>
+                    <select class="form-select" id="distance" required>
+                        <option value="">Select</option>
+                        <option>Short (nearby)</option>
+                        <option>Medium</option>
+                        <option>Long (anywhere)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="text-center mt-4">
+                <button type="submit" class="btn btn-primary-tm">Generate My Recommendations</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<footer class="footer">
+    <div class="container text-center">
+        <p class="mb-0">© 2026 TravelMate AI. All rights reserved.</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/animations.js"></script>
+<script>
+document.getElementById('prefForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pref = {
+        origin: document.getElementById('origin').value.trim(),
+        budget: parseInt(document.getElementById('budget').value),
+        travelDays: parseInt(document.getElementById('travelDays').value),
+        travelCompanion: document.getElementById('travelCompanion').value,
+        destinationType: document.getElementById('destinationType').value,
+        weather: document.getElementById('weather').value,
+        experience: document.getElementById('experience').value,
+        distance: document.getElementById('distance').value
+    };
+    // validation
+    for (const k in pref) {
+        if (pref[k] === '' || pref[k] === null || (typeof pref[k] === 'number' && isNaN(pref[k]))) {
+            alert('Please fill all fields correctly.');
+            return;
+        }
+    }
+    showLoading('Generating your personalised recommendations...');
+    try {
+        const results = await apiPost('/api/recommendations/generate', pref);
+        sessionStorage.setItem('tm_results', JSON.stringify(results));
+        sessionStorage.setItem('tm_pref', JSON.stringify(pref));
+        window.location.href = 'results.html';
+    } catch (err) {
+        alert('Failed: ' + err.message);
+    } finally {
+        hideLoading();
+    }
+});
+</script>
+</body>
+</html>
