@@ -65,3 +65,13 @@ java -jar target/travelmate-ai-1.0.0.jar
 - /destination.html?id= (Details)
 - /planner.html (My Trips)
 - /about.html (About)
+## Deploy (Render + MySQL)
+
+This app is a Java/Spring Boot service with MySQL, so it can't run on Vercel (which only hosts static sites / Node/Python/Go/Ruby serverless functions). Use Render instead:
+
+1. Create a free MySQL database (e.g. Aiven free tier or PlanetScale) and note its host/user/password.
+2. Go to https://render.com → New → Blueprint → connect the GitHub repo `MansiOdedra6002/travelmate-ai`. Render reads `render.yaml`.
+3. In the Render dashboard, set the env vars: `DB_URL` (jdbc:mysql://HOST:PORT/travelmate_ai?useSSL=true&serverTimezone=UTC), `DB_USERNAME`, `DB_PASSWORD`.
+4. Deploy. Render builds the Docker image and gives you a public URL like `https://travelmate-ai.onrender.com`.
+
+The schema and 48 destinations are auto-created on first boot (idempotent).
